@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { racer, saveText } from "../fixtures/rewrite";
+import { openTab } from "./nav";
 
 test("salvage carryover trades a perk slot for the chosen worn part", async ({ page }) => {
   await page.clock.install();
@@ -12,11 +13,11 @@ test("salvage carryover trades a perk slot for the chosen worn part", async ({ p
   game.run.seasonMs = 1000;
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openTab(page, "Settings");
   await page.getByLabel("Save text").fill(saveText(game));
   await page.getByRole("button", { name: "Import save", exact: true }).click();
   await expect(page.getByText("Save loaded. Your previous game is kept as a backup in this browser.")).toBeVisible();
-  await page.getByRole("button", { name: "Legacy", exact: true }).click();
+  await openTab(page, "Legacy");
   await page.getByRole("button", { name: "Plan the Scrap Reset", exact: true }).click();
 
   await page.getByRole("group", { name: "Part to carry" }).getByRole("radio", { name: /Tiller Engine Worn.*Garage/ }).check();

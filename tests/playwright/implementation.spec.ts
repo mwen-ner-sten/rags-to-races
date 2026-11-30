@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createGame, must } from "../../src/core";
 import { racer, saveText, swapMeetGame, teamRacer } from "../fixtures/rewrite";
+import { openTab } from "./nav";
 
 async function importGame(page: Page, game: unknown): Promise<void> {
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openTab(page, "Settings");
   await page.getByLabel("Save text").fill(saveText(game));
   await page.getByRole("button", { name: "Import save", exact: true }).click();
   await expect(page.getByText("Save loaded. Your previous game is kept as a backup in this browser.")).toBeVisible();
@@ -45,7 +46,7 @@ test("trades at the earned Swap Meet and preserves the result after reload", asy
   await submit.click();
   await expect(trade.getByRole("status")).toHaveText("Received a Worn Lawn Mower Engine.");
   // Save through the public UI's export/import path, then exercise actual persistence.
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openTab(page, "Settings");
   await page.getByRole("button", { name: "Export save", exact: true }).click();
   const exported = await page.getByLabel("Save text").inputValue();
   await page.getByRole("button", { name: "Import save", exact: true }).click();
@@ -66,13 +67,13 @@ test("migrates an older save and purchases an already-earned milestone perk at r
   game.scrap.lp = 60;
   const older = { ...game, meta: { ...game.meta, tipsSeen: undefined }, run: { ...game.run, driveway: undefined } };
   await importGame(page, older);
-  await page.getByRole("button", { name: "Legacy", exact: true }).click();
+  await openTab(page, "Legacy");
   await page.getByRole("button", { name: "Plan the Scrap Reset", exact: true }).click();
   const perk = page.getByRole("listitem").filter({ has: page.getByText("Second Bench", { exact: true }) });
   await perk.getByRole("button", { name: /^Buy/ }).click();
   await perk.getByRole("checkbox", { name: "Equip", exact: true }).check();
   await page.getByRole("button", { name: "End the Season: Scrap Reset", exact: true }).click();
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openTab(page, "Settings");
   await page.getByRole("button", { name: "Export save", exact: true }).click();
   await page.getByRole("button", { name: "Import save", exact: true }).click();
   await page.reload();
@@ -87,7 +88,7 @@ test("develops assigned race crew and releases their controls at the flag", asyn
   await page.clock.install();
   const game = must(teamRacer(), { type: "enqueue", spec: { kind: "race", vehicleUid: "fixture-vehicle", venueId: "backyard", event: "sprint", call: "nurse" } });
   await importGame(page, game);
-  await page.getByRole("button", { name: /^Team/ }).click();
+  await openTab(page, "Team");
   const driver = page.getByRole("article").filter({ has: page.getByRole("heading", { name: /DeShawn/ }) });
   const spotter = page.getByRole("article").filter({ has: page.getByRole("heading", { name: /Pearl/ }) });
   await expect(driver.getByRole("combobox")).toBeDisabled();

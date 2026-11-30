@@ -3,10 +3,11 @@ import { must } from "../../src/core";
 import type { GameState } from "../../src/core/types";
 import { clubCandidate } from "../fixtures/club";
 import { saveText } from "../fixtures/rewrite";
+import { openTab } from "./nav";
 
 async function importGarage(page: Page, game: GameState): Promise<void> {
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openTab(page, "Settings");
   await page.getByLabel("Save text").fill(saveText(game));
   await page.getByRole("button", { name: "Import save", exact: true }).click();
   await expect(page.getByText("Save loaded. Your previous game is kept as a backup in this browser.")).toBeVisible();
@@ -16,7 +17,7 @@ test("the Club tab opens an optional real Scrap plan and signs a grassroots race
   await page.clock.install();
   const game = clubCandidate("browser-club");
   await importGarage(page, game);
-  await page.getByRole("button", { name: "Club", exact: true }).click();
+  await openTab(page, "Club");
   await page.getByRole("button", { name: "Plan a Club Season" }).click();
   await expect(page.getByRole("radio", { name: /Backyard Co-op/ })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Race without a club" })).toBeEnabled();
@@ -29,7 +30,7 @@ test("the Club tab opens an optional real Scrap plan and signs a grassroots race
   prepared = must(prepared, { type: "enqueue", spec: { kind: "assemble", vehicleId: "push_mower", partUids: { engine: engine.uid, wheel: wheel.uid }, name: "Club Special" } });
   prepared = must(prepared, { type: "advance", ms: 120_000 });
   await importGarage(page, prepared);
-  await page.getByRole("button", { name: "Club", exact: true }).click();
+  await openTab(page, "Club");
   await page.getByRole("group", { name: "Admission" }).getByRole("button", { name: /^Free gates/ }).click();
   await page.getByRole("button", { name: "Sign up for club meeting" }).click();
   await expect(page.getByText("On track.")).toBeVisible();
@@ -41,7 +42,7 @@ test("a certified club can choose a new track and carry one earned workshop loan
   const game = clubCandidate("browser-track-club");
   game.club = { active: null, history: [], hasCertifiedClub: true, trackLicenses: ["tight_infield"] };
   await importGarage(page, game);
-  await page.getByRole("button", { name: "Club", exact: true }).click();
+  await openTab(page, "Club");
   await page.getByRole("button", { name: "Plan a Club Season" }).click();
   await page.getByRole("radio", { name: /Fast Straight/ }).check();
   await page.getByRole("group", { name: "Workshop loan" }).getByRole("radio", { name: /Tight Infield/ }).check();
@@ -50,7 +51,7 @@ test("a certified club can choose a new track and carry one earned workshop loan
   await expect(page.getByRole("group", { name: "Admission" }).getByRole("button", { name: "Ticketed gates · 3 Scrap Bucks" })).toHaveCount(1);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("rags-to-races:v2")!).game.config.clubLoan), { timeout: 12_000 }).toBe("tight_infield");
   await page.reload();
-  await page.getByRole("button", { name: "Club", exact: true }).click();
+  await openTab(page, "Club");
   await expect(page.getByText("Fast Straight · 0/2 Push podiums")).toBeVisible();
   const loans = await page.evaluate(() => JSON.parse(localStorage.getItem("rags-to-races:v2")!).game.run.inventory.filter(({ origin }: { origin: string }) => origin.endsWith("Workshop Loan")));
   expect(loans).toHaveLength(1);

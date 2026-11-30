@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { racer, saveText } from "../fixtures/rewrite";
 import { resolveRace } from "../../src/core/race";
+import { openTab } from "./nav";
 
 function archivist() {
   const game = racer("notebook-archive", "go_kart");
@@ -24,10 +25,10 @@ function archivist() {
 test("a veteran can look up discovered art, recover an old build and find a season entry", async ({ page }) => {
   const game = archivist();
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openTab(page, "Settings");
   await page.getByLabel("Save text").fill(saveText(game));
   await page.getByRole("button", { name: "Import save", exact: true }).click();
-  await page.getByRole("button", { name: /^Notebook/ }).click();
+  await openTab(page, "Notebook");
   await page.getByLabel("Search journal").fill("repainted");
   await expect(page.getByText("Lou repainted the hauler.")).toBeVisible();
   await page.getByRole("combobox", { name: "Season", exact: true }).selectOption("1");
@@ -48,10 +49,10 @@ test("a veteran can look up discovered art, recover an old build and find a seas
 test("rival replay controls and race history expose earlier races without resettling them", async ({ page }) => {
   const game = archivist();
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openTab(page, "Settings");
   await page.getByLabel("Save text").fill(saveText(game));
   await page.getByRole("button", { name: "Import save", exact: true }).click();
-  await page.getByRole("button", { name: /^Notebook/ }).click();
+  await openTab(page, "Notebook");
   await page.getByRole("tab", { name: "Rivals" }).click();
   await page.getByText(/Recent meetings this season/).first().click();
   await page.getByRole("button", { name: "Watch meeting" }).first().click();
