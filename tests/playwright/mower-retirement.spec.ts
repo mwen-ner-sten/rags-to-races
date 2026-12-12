@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { settleRace } from "../../src/core/race";
 import { racer, saveText } from "../fixtures/rewrite";
+import { openTab } from "./nav";
 
 test("the mower exchange previews its fee and archives the retired racer", async ({ page }) => {
   await page.clock.install();
@@ -28,8 +29,7 @@ test("the mower exchange previews its fee and archives the retired racer", async
   const results = page.getByRole("region", { name: "Results", exact: true });
   await expect(results.getByText(/Regression racer/)).toBeVisible();
   await expect(results.getByRole("button", { name: "Watch", exact: true })).toBeEnabled();
-  if (await page.getByRole("button", { name: /^More/ }).isVisible()) await page.getByRole("button", { name: /^More/ }).click();
-  await page.getByRole("button", { name: /^Notebook/ }).click();
+  await openTab(page, "Notebook");
   await page.getByRole("tab", { name: "Hall of Fame", exact: true }).click();
   await page.getByText("Regression racer", { exact: true }).click();
   await expect(page.getByText(/1 wins from 1 races/)).toBeVisible();

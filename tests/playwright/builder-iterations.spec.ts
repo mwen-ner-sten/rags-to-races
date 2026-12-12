@@ -2,10 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { createGame, must } from "../../src/core";
 import type { GameState } from "../../src/core/types";
 import { racer, saveText } from "../fixtures/rewrite";
+import { openTab } from "./nav";
 
 async function importBuilderSave(page: Page, state: GameState) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openTab(page, "Settings");
   await page.getByLabel("Save text").fill(saveText(state));
   await page.getByRole("button", { name: "Import save", exact: true }).click();
   await expect(page.getByText("Save loaded. Your previous game is kept as a backup in this browser.")).toBeVisible();
@@ -35,7 +36,7 @@ test("founding shows an earned LP budget and forfeits only the remainder", async
   state.run.featureWins.county_fair = 1000;
   state.run.seasonMs = 1000;
   await importBuilderSave(page, state);
-  await page.getByRole("button", { name: /^Team/ }).click();
+  await openTab(page, "Team");
   await page.getByRole("button", { name: "Found the team", exact: true }).click();
   await page.getByLabel("Team name").fill("Budget Builders");
   await expect(page.getByText(/12 unspent Legacy Points will expire/)).toBeVisible();

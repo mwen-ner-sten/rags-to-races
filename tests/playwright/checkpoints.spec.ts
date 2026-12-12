@@ -4,6 +4,7 @@ import { CHECKPOINT_PREFIX } from "../../src/game/checkpoints";
 import { createGame } from "../../src/core";
 import { racer } from "../fixtures/rewrite";
 import { setExperimentalCareers } from "../../src/core/features";
+import { openTab } from "./nav";
 
 // Covers experimental side careers, which are hidden unless this browser preference is on.
 // Fixtures build experimental saves in Node, so the engine flag must be on here too.
@@ -30,7 +31,7 @@ async function openGame(page: Page, game?: GameState) {
 }
 
 async function openSettingsShelf(page: Page) {
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openTab(page, "Settings");
   await page.getByText("Garage checkpoints", { exact: true }).click();
   await expect(page.getByLabel("Checkpoint slot")).toBeVisible();
 }

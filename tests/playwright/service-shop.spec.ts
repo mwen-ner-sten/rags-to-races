@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { createGame } from "../../src/core";
 import { racer, saveText } from "../fixtures/rewrite";
 import { setExperimentalCareers } from "../../src/core/features";
+import { openTab } from "./nav";
 
 // Covers experimental side careers, which are hidden unless this browser preference is on.
 // Fixtures build experimental saves in Node, so the engine flag must be on here too.
@@ -38,7 +39,7 @@ test("the garage can close for a customer route with zero racing wins", async ({
   await curb.selectOption("engine");
   await expect(curb).toHaveValue("engine");
   await expect(curb.getByRole("option",{name:"Look for wheel"})).toHaveCount(0);
-  await page.getByRole("button",{name:/^Notebook/}).click();
+  await openTab(page, "Notebook");
   await page.getByRole("tab",{name:"Seasons"}).click();
   await expect(page.getByText(/Shop Move after/).first()).toBeVisible();
 });

@@ -3,6 +3,7 @@ import { must } from "../../src/core";
 import { resolveRace } from "../../src/core/race";
 import { racer, saveText } from "../fixtures/rewrite";
 import { setExperimentalCareers } from "../../src/core/features";
+import { openTab } from "./nav";
 
 // Covers experimental side careers, which are hidden unless this browser preference is on.
 // Fixtures build experimental saves in Node, so the engine flag must be on here too.
@@ -28,11 +29,10 @@ test("a returning mechanic fits an archival component, approves a museum donatio
   game.run.vehicles.push(second);
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openTab(page, "Settings");
   await page.getByLabel("Save text").fill(saveText(game));
   await page.getByRole("button", { name: "Import save", exact: true }).click();
-  if (await page.getByRole("button", { name: /^More/ }).isVisible()) await page.getByRole("button", { name: /^More/ }).click();
-  await page.getByRole("button", { name: /^Notebook/ }).click();
+  await openTab(page, "Notebook");
   await page.getByRole("tab", { name: "Hall of Fame" }).click();
   await expect(page.getByRole("region", { name: "Heritage register" })).toHaveCount(0);
   await page.getByRole("button", { name: "Open Heritage in the Workshop" }).click();
@@ -48,8 +48,7 @@ test("a returning mechanic fits an archival component, approves a museum donatio
   await deliver.click();
   await expect(desk.getByText("Blue Tuesday entered the register this Season.")).toBeVisible();
   await page.reload();
-  if (await page.getByRole("button", { name: /^More/ }).isVisible()) await page.getByRole("button", { name: /^More/ }).click();
-  await page.getByRole("button", { name: /^Notebook/ }).click();
+  await openTab(page, "Notebook");
   await page.getByRole("tab", { name: "Hall of Fame" }).click();
   const collection = page.getByRole("region", { name: "Museum collection" });
   await expect(collection).toContainText("Blue Tuesday");

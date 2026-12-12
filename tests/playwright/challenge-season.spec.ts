@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createGame, must } from "../../src/core";
 import { racer, saveText } from "../fixtures/rewrite";
+import { openTab } from "./nav";
 
 test("a Scrap Reset starts a challenge and keeps its goal after reload", async ({ page }) => {
   await page.clock.install();
@@ -10,13 +11,12 @@ test("a Scrap Reset starts a challenge and keeps its goal after reload", async (
   game.run.seasonMs = 1000;
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await openTab(page, "Settings");
   await page.getByLabel("Save text").fill(saveText(game));
   await page.getByRole("button", { name: "Import save", exact: true }).click();
   await expect(page.getByText("Save loaded. Your previous game is kept as a backup in this browser.")).toBeVisible();
 
-  const legacy = page.getByRole("button", { name: "Legacy", exact: true });
-  await legacy.click();
+  await openTab(page, "Legacy");
   await page.getByRole("button", { name: "Plan the Scrap Reset", exact: true }).click();
   await page.getByRole("radio", { name: /^Homebuilt Relay/ }).check();
   await page.getByRole("button", { name: "End the Season: Scrap Reset", exact: true }).click();
@@ -28,7 +28,7 @@ test("a Scrap Reset starts a challenge and keeps its goal after reload", async (
 
   await page.clock.fastForward(6_000);
   await page.reload();
-  await legacy.click();
+  await openTab(page, "Legacy");
   await expect(status).toBeVisible();
   await expect(goal).toBeVisible();
 });
