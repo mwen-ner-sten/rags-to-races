@@ -4,39 +4,71 @@ on:
   pull_request:
     branches: [dev, uat, main]
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
-  check:
+  static:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-node-modules
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
       - name: Check sprites against the art bible
         run: pip install --quiet pillow && python scripts/art/check_sprites.py
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-node-modules
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+
+  # Smoke tests (dev) run as one job. The full matrix (uat, main) is split into
+  # shards; Playwright divides the same tests between them.
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(github.base_ref == 'dev' && '[1]' || '[1, 2, 3, 4, 5, 6]') }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-node-modules
+      - uses: ./.github/actions/setup-playwright
       - name: Run focused E2E smoke suite
         if: github.base_ref == 'dev'
         run: npm run test:e2e:smoke
       - name: Run full desktop and mobile E2E suite
         if: github.base_ref == 'uat' || github.base_ref == 'main'
-        run: npm run test:e2e:full
+        run: npm run test:e2e:full -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload E2E failure evidence
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: pr-e2e-${{ github.run_id }}
+          name: pr-e2e-${{ github.run_id }}-${{ matrix.shard }}
           path: |
             test-results/playwright
             playwright-report
           if-no-files-found: ignore
           retention-days: 7
+
+  # The one check the rulesets require. It runs even when a job it needs fails,
+  # and passes only if every one of them succeeded.
+  check:
+    needs: [static, build, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every job to have succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS"
+          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
 
   # Advisory only: not a required check, so a newly published advisory doesn't
   # block unrelated PRs. Dependabot security updates open the fixing PRs.
