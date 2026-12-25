@@ -10,6 +10,10 @@ on:
       - package-lock.json
       - .github/actions/**
       - .github/workflows/ci-cache.yml
+  # GitHub deletes caches nothing has read for 7 days, and pull requests here
+  # can be further apart than that. Twice a week keeps them alive.
+  schedule:
+    - cron: "17 5 * * 1,4"
   workflow_dispatch:
 
 permissions:
