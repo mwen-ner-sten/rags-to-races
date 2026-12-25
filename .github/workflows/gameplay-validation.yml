@@ -4,27 +4,41 @@ on:
   workflow_dispatch:
 
 jobs:
-  state-matrix:
+  static:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup-node-modules
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-node-modules
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e:full
+
+  state-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-node-modules
+      - uses: ./.github/actions/setup-playwright
+      - run: npm run test:e2e:full -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: gameplay-validation-${{ github.run_id }}
+          name: gameplay-validation-${{ github.run_id }}-${{ matrix.shard }}
           path: |
             test-results/playwright
             playwright-report
