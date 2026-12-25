@@ -42,15 +42,13 @@ describe("feed toasts", () => {
   });
 
   it("caps the stack at three, dropping the oldest", () => {
-    const game = createGame("cap");
-    useGame.setState({ game });
-    for (const text of ["line 1", "line 2", "line 3", "line 4"]) {
-      const next = structuredClone(useGame.getState().game!);
-      next.run.feed.push({ id: `x-${text}`, at: 0, kind: "story", text });
-      const fresh = toastsFor(useGame.getState().game!.run.feed, next.run.feed);
-      useGame.setState({ game: next, toasts: [...useGame.getState().toasts, ...fresh].slice(-3) });
-    }
-    expect(useGame.getState().toasts).toHaveLength(3);
+    const old = ["old 1", "old 2", "old 3"].map((id) => ({ id, at: 0, kind: "story" as const, text: id }));
+    useGame.setState({ game: started(), toasts: old });
+    useGame.getState().dispatch({ type: "advance", ms: 10 * 60_000 });
+    const { toasts } = useGame.getState();
+    expect(toasts).toHaveLength(3);
+    expect(toasts.map((t) => t.id)).not.toContain("old 1");
+    expect(toasts.map((t) => t.kind)).toContain("haul");
   });
 });
 
