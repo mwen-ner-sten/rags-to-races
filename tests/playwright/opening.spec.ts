@@ -27,8 +27,10 @@ test("@smoke the opening: one button, then the garage", async ({ page }) => {
 test("@smoke the game saves and survives a reload", async ({ page }) => {
   await page.getByRole("button", { name: "Go", exact: true }).click();
   await expect(page.getByText("Your hands are free")).toHaveCount(0);
-  await page.waitForTimeout(6000);
   await page.reload();
+  // The trip is still under way after the reload, so it came back from the save.
+  await expect(page.getByRole("heading", { name: "Trips" })).toBeVisible();
+  await expect(page.getByText("Your hands are free")).toHaveCount(0);
   const saved = await page.evaluate(() => window.localStorage.getItem("rags-to-races:v2"));
   expect(saved).toBeTruthy();
 });
