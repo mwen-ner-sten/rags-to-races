@@ -1,0 +1,28 @@
+name: CI cache
+
+# CI runs only on pull requests, and a cache saved by one pull request is
+# invisible to the others. This fills the caches on dev, where all of them can
+# read them.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - package-lock.json
+      - .github/actions/**
+      - .github/workflows/ci-cache.yml
+  # GitHub deletes caches nothing has read for 7 days, and pull requests here
+  # can be further apart than that. Twice a week keeps them alive.
+  schedule:
+    - cron: "17 5 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-node-modules
+      - uses: ./.github/actions/setup-playwright
